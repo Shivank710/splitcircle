@@ -13,6 +13,7 @@ Node 26 LTS (`.nvmrc` pins the major only). Windows dev machine: shell commands 
 - `npm run dev`: dev server
 - `npm run check`: lint, typecheck, test and build (the phase-end gate)
 - `npm run lint` / `npm run typecheck` / `npm test` / `npm run build`
+- `typecheck` runs `next typegen` first: global types like `LayoutProps`/`PageProps` live in generated `.next/types`, which a fresh CI checkout doesn't have. Before calling CI-ready, verify in a fresh clone, not just the local tree.
 - `npm run icons`: regenerate app icons from `scripts/generate-icons.mjs`
 - DB tests: `npx supabase test db` (Phase 3)
 

@@ -33,7 +33,7 @@ No environment variables are needed yet. `.env.example` documents the variables 
 | `npm run dev` | Development server |
 | `npm run build` / `npm start` | Production build / serve it |
 | `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript type check (`tsc --noEmit`) |
+| `npm run typecheck` | Generate Next.js route types (`next typegen`), then type check (`tsc --noEmit`) |
 | `npm test` / `npm run test:watch` | Unit tests (Vitest) |
 | `npm run check` | Lint, type check, tests and build: run before opening a pull request |
 | `npm run icons` | Regenerate the app icons from `scripts/generate-icons.mjs` |

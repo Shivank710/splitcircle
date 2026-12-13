@@ -6,7 +6,7 @@ Last updated 2026-12-13
 
 1. **One phase at a time.** Each phase is planned and approved by the owner before any file changes.
 2. **One branch and one pull request per phase:** `feature/<name>`, created from the latest `main`. There is no `develop` branch.
-3. **Definition of done:** `npm run check` passes (lint, typecheck, tests, build), `npm audit` has been reviewed, docs are updated, and the owner has reviewed the result.
+3. **Definition of done:** `npm run check` passes (lint, typecheck, tests, build) **both locally and in a fresh clone of the branch** (a clean checkout catches anything that only works because of local build caches such as `.next/`), `npm audit` has been reviewed, docs are updated, and the owner has reviewed the result.
 4. **Status has two stages:** *complete locally* (all of the above, on the developer's machine), then *complete* (the PR's GitHub CI run is green and the PR is merged by the owner).
 5. Nothing is committed, pushed, merged or deployed by Claude. The owner performs all Git and deployment operations.
 

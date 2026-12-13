@@ -1,16 +1,17 @@
 # SplitCircle — Architecture
 
-Status: Draft for review · Phase 0 · Last updated 2026-12-13
+Status: Living document · Updated in Phase 1 · Last updated 2026-12-13
 
 ## 1. Stack (as installed)
 
 | Concern | Choice | Notes |
 |---|---|---|
+| Runtime | Node.js **26** (LTS) | `.nvmrc` = `26` pins the **major version only**; any 26.x patch works, and CI installs the latest 26.x. Verified against every installed package's `engines` range (Next ≥20.9, Vite ≥22.12, Vitest ≥26, ESLint ≥24). |
 | Framework | Next.js **16.5** (App Router, Turbopack) | `cacheComponents` and `partialPrefetching` are enabled in `next.config.ts`. Read `node_modules/next/dist/docs/` before relying on older patterns. |
 | UI | React 19.3, Tailwind CSS 4.3, shadcn/ui (`base-nova` style on Base UI), Lucide | `cn` (shadcn's class merger) replaces clsx + tailwind-merge. |
 | Validation | Zod 4 | Used for every server boundary. |
 | Database / Auth | Supabase Postgres + Supabase Auth | Packages are not installed yet (Phase 3/4). |
-| Tests | Vitest 5 (installed), Playwright (to add in Phase 4) and pgTAP via Supabase CLI | |
+| Tests | Vitest 5 (configured in `vitest.config.mts`), Playwright (to add in Phase 4) and pgTAP via Supabase CLI | Vite 8 resolves the `@/` alias natively (`resolve.tsconfigPaths: true`); no plugin. The config is `.mts` so it loads as ESM without setting `"type": "module"` for the whole project. |
 | Hosting | GitHub, Vercel | No deploys without approval. |
 
 ## 2. The big picture
@@ -36,11 +37,19 @@ The Expo app will talk to Supabase directly, without going through Next.js. Ever
 
 > **Salesforce analogy:** Supabase RLS works like Org-Wide Defaults set to *Private* plus sharing rules: a row is visible only if a policy grants it, whatever the client is (UI, API or mobile). The RPC functions work like an Apex service class that is the *only* way to write a record. We remove direct Create/Edit/Delete on the financial tables (like removing object CRUD from a profile) and expose only methods that check permissions themselves.
 
-## 3. Folder structure (proposed)
+## 3. Folder structure
+
+Folders are created only when their first real file arrives; there are no empty placeholder folders. Items marked *(exists)* are present as of Phase 1.
 
 ```
+.github/                        # (exists) workflows/ci.yml, dependabot.yml
+scripts/
+  generate-icons.mjs            # (exists) zero-dependency icon generator (npm run icons)
 src/
   app/                          # Routes only: thin pages that compose features
+    page.tsx, layout.tsx        # (exists) branded placeholder; moves into (marketing)/ in Phase 4
+    icon.svg, favicon.ico, apple-icon.png   # (exists) generated app icons
+    globals.css                 # (exists) design tokens (§10)
     (marketing)/page.tsx        # Public landing
     (auth)/login | signup | forgot-password | reset-password
     auth/callback/route.ts      # Supabase email-confirm / reset callback
@@ -55,7 +64,8 @@ src/
     manifest.ts                 # PWA manifest (Phase 10)
   proxy.ts                      # Next 16 replacement for middleware.ts: refreshes Supabase session cookie
   components/
-    ui/                         # shadcn primitives (generated, lightly edited)
+    ui/                         # (exists) shadcn primitives (generated, lightly edited)
+    brand/                      # (exists) BrandMark, BrandLogo
     layout/                     # AppShell, BottomNav, PageHeader
     shared/                     # MoneyAmount, MemberAvatar, EmptyState, ConfirmDialog
   features/                     # One folder per feature; owns its UI + server code
@@ -189,7 +199,9 @@ File: `.github/workflows/ci.yml`.
 |---|---|---|
 | Triggers | `pull_request` to `main` (opened, synchronize, reopened); `push` to `main`; `workflow_dispatch` | PR updates are checked; ordinary feature-branch pushes **without** a PR don't run CI, so there are no duplicate runs |
 | Runner | `ubuntu-latest` (standard GitHub-hosted) | Free tier; no paid larger runners |
-| Node | `actions/setup-node` with the version pinned in `.nvmrc` (added in Phase 1), `cache: npm`, `npm ci` | Same Node locally and in CI; fast installs from the lockfile |
+| Node | `actions/setup-node` with `node-version-file: .nvmrc` (major `26`), `cache: npm`, `npm ci` | Same major version locally and in CI; fast installs from the lockfile |
+| Action pinning | `actions/checkout` and `actions/setup-node` pinned to **full commit SHAs** of GitHub-verified release commits, with a version comment (`# v7.0.1`, `# v7.2.0`); `persist-credentials: false` on checkout | A moved or hijacked tag can't change what runs; the job holds no reusable Git token |
+| Updates | `.github/dependabot.yml`: `github-actions` ecosystem, **monthly**, at most 5 open PRs, no auto-merge. npm version updates are deferred to a later phase | SHA pins stay current through reviewed PRs |
 | Concurrency | `group: ci-${{ github.workflow }}-${{ github.event.pull_request.number \|\| github.ref }}`, `cancel-in-progress` **only for PRs** | A new push to a PR cancels the outdated run; runs on `main` always finish |
 | Timeout | `timeout-minutes: 15` per job | Stops hung jobs burning minutes |
 | Permissions | `contents: read` | Least privilege |
@@ -231,3 +243,30 @@ Before the first production deploy, configure Vercel to promote to production on
 | D8 | Expenses and settlements: creator-only edit/delete, no admin override | Owner decision; simple and predictable trust model |
 | D9 | Settlement payer, receiver, group and currency are immutable | Changing parties is a different settlement: delete and recreate keeps the audit trail clear |
 | D10 | CI on PRs to `main`, pushes to `main` and manual runs; feature → main branching | Catches problems before merge without duplicate runs |
+| D11 | Dark mode follows the OS (`prefers-color-scheme`); no theme library | Zero dependencies; a manual toggle can be added later without changing tokens |
+| D12 | Brand colours are semantic tokens in `globals.css`; components never hard-code hex values (except the brand mark) | One place to keep contrast correct in both themes |
+| D13 | Icons generated by a committed zero-dependency script | Reproducible binary assets; Phase 10 reuses it for PWA sizes |
+
+## 10. Design system (Phase 1)
+
+### Colour tokens
+Defined in `src/app/globals.css` and exposed as Tailwind utilities (`bg-primary`, `text-positive`, …). WCAG 2.2 contrast ratios were measured, not estimated:
+
+| Token | Light | Dark | Use | Contrast |
+|---|---|---|---|---|
+| `primary` / `primary-foreground` | `#4F46E5` / white | `#818CF8` / `#1E1B4B` | Buttons, links, focus ring, brand emphasis | Light 6.29:1 (both as text on white and white on indigo). Dark 6.64:1 on background, 5.36:1 button text. `#4F46E5` on the dark background is only 3.15:1, hence the lighter dark-mode indigo |
+| `highlight` / `highlight-foreground` | `#F59E0B` / `#451A03` | same | Amber accent: badges, highlights (fills only) | 6.97:1. **Never amber text on white** (2.15:1) |
+| `positive` | `#047857` (emerald-700) | `#34D399` (emerald-400) | Money owed **to** the user | 5.48:1 / 9.33:1 |
+| `negative` | `#B91C1C` (red-700) | `#F87171` (red-400) | Money the user **owes** | 6.47:1 / 6.48:1 |
+| `muted-foreground` | `#737373` | `#A1A1A1` | Secondary text | 4.74:1 / 6.94:1 |
+
+shadcn's own `accent` token is a subtle hover surface; it is *not* the brand amber. Use `highlight` for amber.
+
+### Rules
+- **Money is never shown by colour alone:** always pair the colour with words ("owes you" / "you owe") and a sign (+/−). This keeps amounts readable for colour-blind users.
+- Amounts use `tabular-nums` so digits align in lists. Formatting comes from `src/domain` (Phase 2), never hand-built strings in components.
+- **Typography:** Geist Sans for UI and headings (`font-sans` / `font-heading`), Geist Mono for code. Headings use `font-semibold tracking-tight`. Body text is `text-sm`–`text-lg`; secondary text uses `text-muted-foreground`.
+- **Layout:** mobile-first at 360 px, single column; two columns from `lg` (1024 px). Content max width is `max-w-5xl`. Touch targets are at least 44 px once interactive controls arrive.
+- **Dark mode:** automatic via `prefers-color-scheme`. `viewport.colorScheme = "light dark"` and a `theme-color` per scheme are set in `layout.tsx`.
+- **Brand mark:** a circle split into a white half and an amber half on an indigo rounded square (64-unit grid). It is defined in `scripts/generate-icons.mjs` (icons) and `src/components/brand/brand-logo.tsx` (inline SVG), which must stay in sync. Regenerate the icons with `npm run icons`.
+- **Search engines:** `robots: noindex, nofollow` while the beta is invitation-only.

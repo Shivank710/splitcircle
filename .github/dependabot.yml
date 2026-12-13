@@ -1,0 +1,11 @@
+# Dependabot version updates: GitHub Actions only (npm updates deferred to a later phase).
+# Opens pull requests; it never merges them. Review each PR like any other change.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci

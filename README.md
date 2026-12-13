@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SplitCircle
 
-## Getting Started
+A mobile-first web app for sharing expenses with friends, roommates, couples and travel groups: record who paid, split costs fairly, see who owes whom, and record repayments.
 
-First, run the development server:
+> **Status:** early development, in an invitation-only personal beta. SplitCircle **never processes payments or moves real money**; it only records them.
+
+## Tech stack
+
+Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · shadcn/ui · Lucide · Zod · Supabase (Postgres, Auth, Row Level Security; from Phase 3) · Vitest · Playwright (from Phase 4) · GitHub Actions · Vercel.
+
+## Prerequisites
+
+- **Node.js 26** (LTS). `.nvmrc` pins the **major version only** (`26`): any 26.x patch release works, and CI uses the latest 26.x.
+- npm (bundled with Node).
+- Git.
+- Docker Desktop: not needed yet; required from Phase 3 to run Supabase locally.
+
+Development happens on Windows (PowerShell or Git Bash), but the scripts are cross-platform.
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci            # install exact dependency versions from package-lock.json
+npm run dev       # start the dev server on http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+No environment variables are needed yet. `.env.example` documents the variables that later phases will need; copy it to `.env.local` (git-ignored) when the time comes. Never commit real values.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build / serve it |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Generate Next.js route types (`next typegen`), then type check (`tsc --noEmit`) |
+| `npm test` / `npm run test:watch` | Unit tests (Vitest) |
+| `npm run check` | Lint, type check, tests and build: run before opening a pull request |
+| `npm run icons` | Regenerate the app icons from `scripts/generate-icons.mjs` |
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/app         routes (thin pages)            src/domain   pure money logic (Phase 2)
+src/components  shared UI (ui/ = shadcn)        src/lib      integrations and utilities
+src/features    feature modules (Phase 4+)      supabase/    migrations and DB tests (Phase 3)
+docs/           product, architecture, database, security and roadmap docs
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Documentation
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- [Product requirements](docs/PRD.md): scope, permissions, acceptance criteria
+- [Architecture](docs/ARCHITECTURE.md): structure, money rules, CI, design system
+- [Database](docs/DATABASE.md): schema, Row Level Security, database functions
+- [Security](docs/SECURITY.md)
+- [Roadmap](docs/ROADMAP.md)
 
-## Deploy on Vercel
+## Contributing workflow
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`feature/*` branch → pull request → `main` (no `develop` branch). CI (lint, type check, build) must pass before merging. All development data is fictional.
